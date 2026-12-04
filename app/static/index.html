@@ -902,9 +902,10 @@ async function capRender(){
       return;
     }
     // 清单里已有的组播地址 → 直接显示清单里的台名，避免误以为「没识别 / 加不进去」
+    // 注意要从 /rtp/ 后面取组播地址，不能取 URL 最前面的 http://<NAS>:4022
     const known = new Map();
     for (const c of ALL){
-      const m = (c.url || "").match(/(\d{1,3}(?:\.\d{1,3}){3}:\d+)/);
+      const m = (c.url || "").match(/\/(?:rtp|udp)\/(\d{1,3}(?:\.\d{1,3}){3}:\d+)/);
       if (m) known.set(m[1], c.name || "");
     }
     $("#c_tbl").innerHTML = `<table>
