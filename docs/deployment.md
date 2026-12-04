@@ -206,8 +206,8 @@ https://<域名>:16666/rtp/239.10.0.47:1025
 | `eth0.30` 不存在 | NAS 重启后接口没重建 | `systemctl start iptv-vlan`（已 enable 会自动） |
 | udpxy 返回 **500** | 收组播的网卡不对 / 接口没 IP | 检查 `UDPXY_IFACE` 和 `ip addr show eth0.30` |
 | 4022 **连不上** | 容器 udpxy 没起来，或端口被别的 udpxy 占了 | `ss -ltnp \| grep 4022`；删掉宿主机上多余的 udpxy |
-| 网页能开但**点台没反应** | 页面和流跨端口（浏览器 CORS） | udpxy 不发 CORS；网页预览只能在同源或加代理 |
-| 有画面**没声音** | 运营商流是 **MP2**，浏览器 MSE 不支持 | 用 VLC / 电视 App 播；或另加一层音频转 AAC 的代理 |
+| 网页能开但**点台一直转圈** | 跨端口取流被浏览器 CORS 拦掉（udpxy 不发 CORS 头） | 新版页面已改走同源 `/rtp/` 代理（服务端转发到 `127.0.0.1:4022`）；旧镜像请升级，或确认 `curl http://<NAS-IP>:8080/rtp/<ip>:1025` 有数据 |
+| 有画面**没声音**、画面还跳帧 | 先查浏览器启动参数，再查编码 | 见 9.1、9.7：桌面 Edge 能解 MP2；`MediaFoundationClearPlayback` 会导致跳帧+无声 |
 | 公网 **502** | Lucky 后端指向的端口没服务 | 改回 `127.0.0.1:4022` |
 | 重启后全挂 | VLAN 接口没重建 | 检查 `iptv-vlan.service` 是否 enabled |
 
@@ -252,9 +252,9 @@ ls -l /tmp/o.ts
 
 ## 九、已知限制（逐条展开）
 
-### 9.1 浏览器预览受 MP2 限制
+### 9.1 浏览器预览：CORS 与编解码
 
-**现象**：网页里点台，要么黑屏，要么有画面没声音。
+**现象**：网页里点台，要么一直转圈，要么有画面没声音。
 
 **实测**（抽样 8 个频道，各拉 4 秒算码率）：
 
@@ -271,24 +271,33 @@ ls -l /tmp/o.ts
 
 **8 个里 7 个是 MP2**，唯一例外是 4K 那路（AAC）。
 
-**原因**：MP2（MPEG-1 Layer II）是广电 / IPTV 的标准音频——机顶盒有硬件解码器，成本低、兼容老设备，所以运营商一直沿用。而浏览器走 MSE（Media Source Extensions），只认 AAC / MP3 / Opus。
+#### 转圈的真正原因不是 MP2，是 CORS
 
-**表现**：
+udpxy 的响应头只有：
 
-- 部分浏览器：视频正常、**音频轨被丢弃** → 有画面没声音
-- 部分浏览器：MSE 初始化直接失败 → **连画面都没有**
+```
+HTTP/1.1 200 OK
+Server: udpxy 1.0-25.2 (prod) standard
+Content-Type: application/octet-stream
+```
 
-**为什么不能"装个解码器"**：浏览器安全模型不允许页面自行注册解码器。
+没有 `Access-Control-Allow-Origin`。页面在 `:8080`、流在 `:4022`，跨端口即跨源，`mpegts.js` 的 XHR 被浏览器拦下 → 报 `NetworkError` → 播放器一直转圈。**与音频编码无关**，AAC 的 4K 台在旧版页面上同样转圈。
 
-**三种解法**：
+现在页面会把 `http://任意主机/rtp|udp/...` 改写为同源 `location.origin + /rtp/...`，由 Flask 转发到 `127.0.0.1:4022`，CORS 问题消失。
 
-| 方案 | 代价 | 适用 |
+#### MP2 在桌面浏览器其实能解
+
+`mpegts.js` 收到 stream_type 3/4（MPEG-1/2 Audio）时按 `mp3` 封装，声明成 `mp4a.6B` 送进 MSE。实测桌面 Edge / Chromium 的 MP3 解码器能解 Layer II：13 秒播放中 `webkitAudioDecodedByteCount` 增长约 420 KB（≈96 kbps PCM），即真实出声。
+
+所以「浏览器 MSE 不支持 MP2」的说法不成立，真正受限的是：
+
+| 限制 | 影响 | 处理 |
 |---|---|---|
-| 用 VLC / PotPlayer / TiviMate | 零 | 电脑、电视（自带 MP2 解码） |
-| 加一层**只转音频**的代理（`-c:v copy -c:a aac`） | N100 单路 CPU < 3% | 想让浏览器也出声 |
-| 接受无声 | 零 | 只看画面 |
+| 4K 频道是 **HEVC** | Chromium / Chrome 桌面版无 H.265 解码 → `MediaError` | 用 Edge（走系统 HEVC）或外部播放器 |
+| 移动端浏览器解码器由系统决定 | 部分机型 MP2 无声 | 用 VLC / TiviMate 等 |
+| 跨端口 CORS | 旧版页面转圈 | 升级到带同源 `/rtp/` 代理的版本 |
 
-> 关键点：视频用 `-c:v copy` **不重新编码**，画质零损失，CPU 只花在音频上。
+若仍希望彻底规避编码差异（例如给手机浏览器看），可以加一层**只转音频**的代理（`-c:v copy -c:a aac`），视频不重编码，N100 单路 CPU < 3%。
 
 ---
 
@@ -382,3 +391,47 @@ VLAN 30 里通常有两台设备在收组播：机顶盒（端口 2）和 NAS（
 **同一个台两边同时看时，交换机会复制两份分别发到两个端口**——不省带宽。
 
 影响不大（2.5G 链路充裕），但如果将来多路并发，需要留意交换机背板带宽。
+
+---
+
+### 9.7 客户端浏览器参数导致「跳帧 + 完全没声音」
+
+**现象**：服务端一切正常（`curl` 取流有数据、容器 CPU 极低），浏览器标签页标题也显示「音频正在播放」，但**画面一帧一帧跳、声音完全没有**；换无痕窗口或别的窗口似乎又正常。
+
+**根因**：Edge 的启动参数里带了实验特性
+
+```
+--enable-features=MediaFoundationClearPlayback
+```
+
+它会把网页媒体强制交给 Windows Media Foundation 管线渲染，对 `mpegts.js` 这类 MSE 播放器副作用明显：媒体时间轴照常推进（所以各种指标都「正常」），但实际呈现帧率和音频输出都塌掉。
+
+**怎么确认**（PowerShell）：
+
+```powershell
+Get-CimInstance Win32_Process -Filter "name='msedge.exe'" |
+  Where-Object { $_.CommandLine -notlike '*--type=*' } |
+  Select-Object ProcessId, CommandLine
+```
+
+**参数来源**：多半被写进了快捷方式。检查：
+
+```powershell
+$ws = New-Object -ComObject WScript.Shell
+$ws.CreateShortcut("$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Microsoft Edge.lnk").Arguments
+```
+
+**修复**：把该参数从快捷方式（任务栏 / 开始菜单 / 桌面）里删掉，彻底退出 Edge（含后台进程）后重新打开。
+
+```powershell
+Copy-Item $lnk "$lnk.bak" -Force
+$s = $ws.CreateShortcut($lnk)
+$s.Arguments = "--profile-directory=Default --source-shortcut-location=taskbar"
+$s.Save()
+```
+
+**判定方法**（排除主观感受）：
+
+- 媒体时间轴：控制台连测两次 `video.currentTime`，10 秒应涨约 10
+- 呈现帧率：`video.requestVideoFrameCallback` 计 5 秒回调次数，25fps 频道应约 125 次
+- 音频信号：`AudioContext` + `createMediaStreamSource(video.captureStream())` 采样 RMS，接近 0 说明没有真实音频输出

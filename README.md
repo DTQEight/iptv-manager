@@ -88,6 +88,17 @@ data/
 
 - 运营商组播（`rtp://239.x.x.x:port`）需要先用 udpxy / msd_lite 转成 `http://<udpxy>:4022/rtp/239.x.x.x:port`
 - 浏览器播不了 `rtmp` / `rtsp`，这类地址只能复制出去给播放器用
+- 页面会把 `http://任意主机/rtp/...` 的地址**改写成同源** `http://<本页>/rtp/...`，由服务端转发到 `127.0.0.1:4022`。原因是页面在 8080、udpxy 在 4022，跨端口取流属于跨源，而 udpxy 不发 `Access-Control-Allow-Origin`，浏览器会直接拦掉（表现就是播放器一直转圈）。订阅地址 `/list.m3u` 里的 URL 不受影响，仍指向 udpxy，方便交给 VLC 等外部播放器
+
+### 页面卡 / 没声音怎么查
+
+先分清是**服务端**还是**客户端**的问题，按顺序看三层：
+
+1. 取流是否正常：`curl -o /dev/null --max-time 6 http://<NAS-IP>:8080/rtp/239.10.0.90:1025`，6 秒应有约 2 MB
+2. 播放器是否在推进：F12 控制台执行 `video.currentTime`，隔 10 秒再看一次，增量应接近 10
+3. 客户端浏览器：**检查浏览器启动参数里有没有 `--enable-features=MediaFoundationClearPlayback`**（见 [docs/deployment.md](docs/deployment.md) 9.7），该参数会让网页播放走 Windows Media Foundation 管线，典型症状正是「时间轴在走、标签页显示音频正在播放，但画面一帧一帧跳且完全没声音」
+
+编解码方面：桌面 Edge / Chromium 能解运营商普遍的 **MP2** 音频（`mpegts.js` 按 `mp3` 封装进 MSE），4K 频道是 **HEVC**，Chromium 桌面版不支持、Edge 走系统解码可以播。
 
 ## 环境变量
 
