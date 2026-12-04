@@ -29,6 +29,15 @@ PID_PAT = 0x0000
 PID_SDT = 0x0011
 
 
+def _libpcap_path() -> str:
+    """在常见的库目录里找 libpcap，找不到返回空串。"""
+    for cand in (sorted(glob.glob("/usr/lib/libpcap.so*"))
+                 + sorted(glob.glob("/lib/libpcap.so*"))):
+        if os.path.isfile(cand):
+            return cand
+    return ""
+
+
 def _patch_find_library() -> None:
     """Alpine 没有 ldconfig/gcc，ctypes.util.find_library("pcap") 会返回 None，
     scapy 于是认为 libpcap 不可用，sniff(filter=...) 编译 BPF 时直接报
@@ -43,11 +52,7 @@ def _patch_find_library() -> None:
         found = orig(name, *args, **kwargs)
         if found or name != "pcap":
             return found
-        for cand in (sorted(glob.glob("/usr/lib/libpcap.so*"))
-                     + sorted(glob.glob("/lib/libpcap.so*"))):
-            if os.path.isfile(cand):
-                return cand
-        return None
+        return _libpcap_path() or None
 
     find_library._iptv_patched = True      # type: ignore[attr-defined]
     ctypes.util.find_library = find_library
@@ -314,8 +319,12 @@ class CaptureTask:
 
     def _run(self) -> None:
         try:
-            from scapy.all import sniff  # 延迟导入，没装 scapy 时不影响别的接口
             from scapy.config import conf
+            # scapy 2.6 默认 use_pcap 取决于 SCAPY_USE_LIBPCAP 环境变量，
+            # 库里能找到 libpcap 就显式打开，否则 sniff(filter=...) 会编译失败
+            if not conf.use_pcap and _libpcap_path():
+                conf.use_pcap = True
+            from scapy.all import sniff  # 延迟导入，没装 scapy 时不影响别的接口
         except Exception as exc:                               # pragma: no cover
             self.error = "scapy 不可用：%s" % exc
             self.running = False
