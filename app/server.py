@@ -651,13 +651,16 @@ def api_capture_apply():
             return jsonify(error="还没有抓取记录"), 400
         if udpxy:
             _capture.udpxy = udpxy.rstrip("/")
+        total = len(_capture.channels())
         found = _capture.as_m3u_channels(include_unnamed=include_unnamed, require_es=require_es)
+    filtered = max(total - len(found), 0)
     if not found:
         return jsonify(error="没有可导入的频道：先确认镜像口上有流量；"
                              "如果流里不带 SDT 频道名，勾选「包含未识别频道名」用组播地址占位导入"), 400
     if mode == "replace":
         write_channels(found)
-        return jsonify(ok=True, mode="replace", count=len(found), added=len(found), skipped=0)
+        return jsonify(ok=True, mode="replace", count=len(found), added=len(found), skipped=0,
+                       filtered=filtered)
     existing = read_channels()
     seen_url = {_dedupe_key(c) for c in existing}
     added = skipped = 0
@@ -670,7 +673,8 @@ def api_capture_apply():
         seen_url.add(key)
         added += 1
     write_channels(existing)
-    return jsonify(ok=True, mode="merge", added=added, skipped=skipped, count=len(existing))
+    return jsonify(ok=True, mode="merge", added=added, skipped=skipped, count=len(existing),
+                   filtered=filtered)
 
 
 # ---------------------------------------------------------------- desk.json 生成器（TVDesk 用）
