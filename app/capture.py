@@ -85,6 +85,25 @@ VIDEO_TYPES = {0x01, 0x02, 0x10, 0x1B, 0x24, 0x42, 0xEA}
 AUDIO_TYPES = {0x03, 0x04, 0x0F, 0x11, 0x1C, 0x81, 0x83, 0x84, 0x87}
 
 
+_SCAPY_LAYERS = None
+
+
+def _scapy_classes():
+    """scapy 2.6 把 IGMP 放在 contrib 里，scapy.all 并不导出（老代码因此一直抓不到包）。"""
+    global _SCAPY_LAYERS
+    if _SCAPY_LAYERS is None:
+        from scapy.layers.inet import IP, UDP
+        IGMP = None
+        for mod in ("scapy.contrib.igmp", "scapy.layers.igmp"):
+            try:
+                IGMP = __import__(mod, fromlist=["IGMP"]).IGMP
+                break
+            except Exception:
+                continue
+        _SCAPY_LAYERS = (IP, UDP, IGMP)
+    return _SCAPY_LAYERS
+
+
 class TsProbe:
     """按 188 字节对齐解析 TS：PAT 找 PMT，PMT 看音视频流，SDT 读频道名。"""
 
@@ -359,7 +378,7 @@ class CaptureTask:
 
     def _handle(self, pkt) -> None:                            # pragma: no cover
         try:
-            from scapy.all import IGMP, IP, UDP
+            IP, UDP, IGMP = _scapy_classes()
         except Exception:
             return
         if IP not in pkt:
@@ -367,7 +386,7 @@ class CaptureTask:
         ip = pkt[IP]
         self.packets += 1
 
-        if IGMP in pkt:
+        if IGMP is not None and IGMP in pkt:
             gaddr = getattr(pkt[IGMP], "gaddr", None)
             if gaddr and _is_mcast(gaddr):
                 with self._lock:
