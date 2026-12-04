@@ -23,6 +23,8 @@ button.danger:hover{background:#4a1f24;border-color:#8b2e37;color:#ffb4bb}
 nav{padding:8px 20px;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #232a36;background:#12161d}
 nav button{border-radius:20px;padding:4px 12px;font-size:12px}
 nav button.on{background:#2f6fed;border-color:#2f6fed}
+nav button.badnav{color:#ff9aa6}
+nav button.badnav.on{background:#4a1f24;border-color:#8b2e37;color:#ffb4bb}
 #selbar{display:none;padding:8px 20px;gap:8px;flex-wrap:wrap;align-items:center;background:#1a2331;border-bottom:1px solid #273549;font-size:13px}
 #selbar.on{display:flex}
 #selbar b{color:#9fd0ff}
@@ -283,7 +285,7 @@ async function load(){
     // 拼音首字母索引把分组名也算进去：搜 ys 能命中分组「央视」
     ALL.forEach(c => { c._py = pyInitials((c.name || "") + " " + (c.group || "")); });
     $("#stat").textContent = ALL.length + " 个频道 · " + GROUPS.length + " 个分组";
-    if (group !== "全部" && !GROUPS.some(g => g.name === group)) group = "全部";
+    if (group !== "全部" && group !== "__bad" && !GROUPS.some(g => g.name === group)) group = "全部";
     renderNav(); render();
   } catch (e) { toast("加载失败：" + e.message); }
 }
@@ -291,9 +293,15 @@ async function load(){
 function renderNav(){
   const nav = $("#groups");
   const items = [{name: "全部", count: ALL.length}].concat(GROUPS);
+  // 不可看：只显示批量检测判定为不可用的频道
+  const badCount = ALL.reduce((n, c) => {
+    const p = PROBE[c.url];
+    return n + (p && !p.ok ? 1 : 0);
+  }, 0);
   nav.innerHTML = items.map(g =>
     `<button data-g="${esc(g.name)}" class="${g.name === group ? "on" : ""}">${esc(g.name)} · ${g.count}</button>`
-  ).join("");
+  ).join("") +
+    `<button class="badnav" data-g="__bad" class="${group === "__bad" ? "on" : ""}">不可看 · ${badCount}</button>`;
   nav.querySelectorAll("button").forEach(b => b.onclick = () => {
     group = b.dataset.g; renderLimit = 60; renderNav(); render();
   });
@@ -302,7 +310,10 @@ function renderNav(){
 function visible(){
   const q = $("#q").value.trim().toLowerCase();
   return ALL.filter(c => {
-    if (group !== "全部" && (c.group || "未分组") !== group) return false;
+    if (group === "__bad"){
+      const p = PROBE[c.url];
+      if (!p || p.ok) return false;
+    } else if (group !== "全部" && (c.group || "未分组") !== group) return false;
     if (!q) return true;
     return (c.name || "").toLowerCase().includes(q)
       || (c._py || "").includes(q)
@@ -333,7 +344,9 @@ function cardHtml(c, i){
 function render(){
   const list = $("#list"), items = visible();
   if (!items.length){
-    list.innerHTML = `<div class="empty">${ALL.length ? "没有匹配的频道" : "还没有频道，点上面「导入 M3U」或「＋ 新增频道」"}</div>`;
+    list.innerHTML = `<div class="empty">${group === "__bad"
+      ? "没有不可看的频道（先点「批量检测」）"
+      : (ALL.length ? "没有匹配的频道" : "还没有频道，点上面「导入 M3U」或「＋ 新增频道」")}</div>`;
     renderSel();
     return;
   }
@@ -758,7 +771,7 @@ async function pollProbe(silent){
   try {
     const d = await api("/api/probe");
     PROBE = d.results || {};
-    if (ALL.length && Object.keys(PROBE).length) render();
+    if (ALL.length && Object.keys(PROBE).length){ renderNav(); render(); }
     if (d.running){
       $("#stat").textContent = `检测中 ${d.done}/${d.total}`;
       probeTimer = setTimeout(pollProbe, 1500);
