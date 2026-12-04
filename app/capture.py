@@ -17,13 +17,43 @@ MPEG-TS 里 PID 0x11 的 SDT 表带 service_name / service_provider，
 
 from __future__ import annotations
 
+import ctypes.util
+import glob
 import ipaddress
+import os
 import threading
 import time
 
 TS_PACKET = 188
 PID_PAT = 0x0000
 PID_SDT = 0x0011
+
+
+def _patch_find_library() -> None:
+    """Alpine 没有 ldconfig/gcc，ctypes.util.find_library("pcap") 会返回 None，
+    scapy 于是认为 libpcap 不可用，sniff(filter=...) 编译 BPF 时直接报
+    「libpcap is not available. Cannot compile filter !」。这里按路径兜底，
+    必须在 scapy 首次 import 之前执行。
+    """
+    orig = ctypes.util.find_library
+    if getattr(orig, "_iptv_patched", False):
+        return
+
+    def find_library(name, *args, **kwargs):
+        found = orig(name, *args, **kwargs)
+        if found or name != "pcap":
+            return found
+        for cand in (sorted(glob.glob("/usr/lib/libpcap.so*"))
+                     + sorted(glob.glob("/lib/libpcap.so*"))):
+            if os.path.isfile(cand):
+                return cand
+        return None
+
+    find_library._iptv_patched = True      # type: ignore[attr-defined]
+    ctypes.util.find_library = find_library
+
+
+_patch_find_library()
 
 
 def _is_mcast(ip: str) -> bool:
@@ -268,6 +298,7 @@ class CaptureTask:
         self.igmp_groups: dict[str, float] = {}
         self.chans: dict[tuple[str, int], _Chan] = {}
         self.packets = 0
+        self.use_pcap: bool | None = None
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
 
@@ -284,19 +315,35 @@ class CaptureTask:
     def _run(self) -> None:
         try:
             from scapy.all import sniff  # 延迟导入，没装 scapy 时不影响别的接口
+            from scapy.config import conf
         except Exception as exc:                               # pragma: no cover
             self.error = "scapy 不可用：%s" % exc
             self.running = False
             return
-        try:
+        self.use_pcap = bool(conf.use_pcap)
+        if not self.use_pcap:
+            self.error = "libpcap 未启用：抓包能跑但没有内核过滤（BPF），" \
+                         "CPU 会偏高；请确认镜像里装了 libpcap"
+
+        def _sniff(bpf: str) -> None:
             sniff(
                 iface=self.iface or None,
-                filter=self.bpf,
+                filter=bpf or None,
                 prn=self._handle,
                 store=False,
                 stop_filter=lambda _p: not self.running,
             )
+
+        try:
+            _sniff(self.bpf)
         except Exception as exc:                               # pragma: no cover
+            # BPF 编译失败等情况：退回无过滤抓包，Python 里再筛
+            if self.running and self.bpf:
+                try:
+                    _sniff("")
+                    return
+                except Exception:
+                    pass
             self.error = "抓包失败（需要 NET_RAW/NET_ADMIN 权限和混杂模式）：%s" % exc
         finally:
             self.running = False
@@ -357,6 +404,7 @@ class CaptureTask:
             "channels": chans,
             "named": named,
             "withEs": with_es,
+            "pcap": self.use_pcap,
             "error": self.error,
         }
 

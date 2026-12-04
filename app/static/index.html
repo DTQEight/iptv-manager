@@ -881,6 +881,7 @@ async function capPoll(){
       "有流 <b>" + (s.withEs || 0) + "</b>"
     ];
     if (s.error) bits.push(`<span class="warn">${esc(s.error)}</span>`);
+    if (s.pcap === false) bits.push('<span class="warn">libpcap 未启用（没有内核 BPF 过滤）</span>');
     $("#c_st").innerHTML = bits.join(" · ");
     const ifaceSel = $("#c_iface");
     if (s.iface && Array.from(ifaceSel.options).some(o => o.value === s.iface)) ifaceSel.value = s.iface;
