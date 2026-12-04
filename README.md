@@ -238,3 +238,9 @@ curl -OJ 'http://192.168.31.52:8080/api/desk.json?jfBase=http://192.168.31.52:80
 ```
 
 > 直播源那一栏默认已经填成本机的 `/list.m3u`，直接下载就能用。
+
+---
+
+## 完整部署实践
+
+从光猫 IPTV 口、交换机 VLAN，到 NAS 子接口、内置 udpxy、公网反代（Lucky）的完整链路，以及常见故障排查（VLAN tag 丢失、udpxy 500、MP2 无声、公网 502 等），见 **[docs/deployment.md](docs/deployment.md)**。
