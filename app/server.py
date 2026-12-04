@@ -653,8 +653,8 @@ def api_capture_apply():
             _capture.udpxy = udpxy.rstrip("/")
         found = _capture.as_m3u_channels(include_unnamed=include_unnamed, require_es=require_es)
     if not found:
-        return jsonify(error="没有可导入的频道（镜像口上要先有机顶盒换台；"
-                             "也可以放宽过滤条件再试）"), 400
+        return jsonify(error="没有可导入的频道：先确认镜像口上有流量；"
+                             "如果流里不带 SDT 频道名，勾选「包含未识别频道名」用组播地址占位导入"), 400
     if mode == "replace":
         write_channels(found)
         return jsonify(ok=True, mode="replace", count=len(found), added=len(found), skipped=0)

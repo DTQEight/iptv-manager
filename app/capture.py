@@ -107,10 +107,11 @@ def _scapy_classes():
 class TsProbe:
     """按 188 字节对齐解析 TS：PAT 找 PMT，PMT 看音视频流，SDT 读频道名。"""
 
-    def __init__(self, max_bytes: int = 300_000) -> None:
+    def __init__(self, max_bytes: int = 1_500_000) -> None:
         self.buf = bytearray()
         self.bytes_seen = 0
-        # 镜像口上同一个组的包会一直来，解析够了就停，避免无限吃内存
+        # 镜像口上同一个组的包会一直来，解析够了就停，避免无限吃内存。
+        # SDT 有的运营商 2~5 秒才发一次，1.5MB（约 5 秒）够覆盖；没有 SDT 的流也到此为止。
         self.max_bytes = max_bytes
         self.sdt_done = False
         self.pat_done = False
