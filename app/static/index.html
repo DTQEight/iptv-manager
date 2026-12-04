@@ -229,19 +229,28 @@ async function save(){
   toast("已保存");
 }
 
+// 页面在 8080、udpxy 在 4022，跨端口取流会被浏览器 CORS 拦掉（udpxy 不发 CORS 头），
+// 所以 /rtp/、/udp/ 这类地址统一改成本机同源地址，由服务端转发到 udpxy。
+// 注意要拼成绝对地址：mpegts.js 开 worker 后相对路径在 worker 里无法解析。
+function sameOrigin(u){
+  const m = /^https?:\/\/[^/]+(\/(?:rtp|udp)\/.+)$/i.exec(u);
+  return m ? location.origin + m[1] : u;
+}
+
 function play(c){
   $("#player").style.display = "block";
   $("#ptip").textContent = c.name + " · " + c.url;
   const v = $("#video");
   if (player){ try { player.destroy(); } catch(e){} player = null; }
-  const isTs = /\.ts(\?|$)|\/rtp\//i.test(c.url);
+  const src = sameOrigin(c.url);
+  const isTs = /\.ts(\?|$)|\/(rtp|udp)\//i.test(src);
   if (window.mpegts && isTs){
-    player = mpegts.createPlayer({type: "mpegts", isLive: true, url: c.url}, {enableWorker: true, liveBufferLatencyChasing: true});
+    player = mpegts.createPlayer({type: "mpegts", isLive: true, url: src}, {enableWorker: true, liveBufferLatencyChasing: true});
     player.attachMediaElement(v);
-    player.on(mpegts.Events.ERROR, () => { $("#ptip").textContent = "播放失败，可能需要 udpxy 或换 AAC 版地址"; });
+    player.on(mpegts.Events.ERROR, () => { $("#ptip").textContent = "播放失败：确认 udpxy 在跑（http://" + location.hostname + ":4022/status）"; });
     player.load(); v.play().catch(() => {});
   } else {
-    v.src = c.url; v.play().catch(() => {});
+    v.src = src; v.play().catch(() => {});
   }
 }
 

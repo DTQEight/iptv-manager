@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import os
@@ -183,6 +184,47 @@ def export_m3u():
         mimetype="audio/x-mpegurl",
         headers={"Content-Disposition": "attachment; filename=list.m3u"},
     )
+
+
+# ---------------------------------------------------------------- 同源取流（绕过 CORS）
+
+
+@app.get("/rtp/<path:target>")
+@app.get("/udp/<path:target>")
+def proxy_stream(target: str):
+    """把 /rtp/<ip>:<port> 转发到本机 udpxy。
+
+    页面在 8080、udpxy 在 4022，跨端口属于跨源，而 udpxy 不发 CORS 头，
+    浏览器会直接拦掉取流请求（mpegts.js 报 NetworkError、播放器一直转圈）。
+    走同源代理后页面只需要请求自己，播放就能正常出画面。
+    """
+    port = int(os.environ.get("UDPXY_PORT", "4022"))
+    mode = "udp" if request.path.startswith("/udp/") else "rtp"
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    try:
+        conn.request("GET", "/%s/%s" % (mode, target))
+        resp = conn.getresponse()
+    except Exception as exc:
+        conn.close()
+        return Response("udpxy 连接失败：%s\n" % exc, status=502, mimetype="text/plain")
+    if resp.status != 200:
+        code = resp.status
+        conn.close()
+        return Response("udpxy 返回 %d（检查 UDPXY_IFACE 和 /status）\n" % code,
+                        status=502, mimetype="text/plain")
+
+    def relay():
+        try:
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                yield chunk
+        finally:
+            conn.close()
+
+    return Response(relay(), mimetype="video/mp2t",
+                    headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
 # ---------------------------------------------------------------- 抓取（交换机镜像）
