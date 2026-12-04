@@ -753,7 +753,7 @@ $("#probe").onclick = async () => {
   pollProbe();
 };
 
-async function pollProbe(){
+async function pollProbe(silent){
   clearTimeout(probeTimer);
   try {
     const d = await api("/api/probe");
@@ -762,9 +762,15 @@ async function pollProbe(){
     if (d.running){
       $("#stat").textContent = `检测中 ${d.done}/${d.total}`;
       probeTimer = setTimeout(pollProbe, 1500);
-    } else if (d.done){
-      $("#stat").textContent = ALL.length + " 个频道 · " + GROUPS.length + " 个分组";
-      toast("检测完成");
+    } else if (d.done || Object.keys(PROBE).length){
+      let ok = 0, bad = 0;
+      for (const c of ALL){
+        const p = PROBE[c.url];
+        if (p) (p.ok ? ok++ : bad++);
+      }
+      $("#stat").textContent =
+        `${ALL.length} 个频道 · ${GROUPS.length} 个分组 · 可用 ${ok} · 不可用 ${bad}`;
+      if (!silent) toast(`检测完成：可用 ${ok}，不可用 ${bad}`);
     }
   } catch (e) {}
 }
@@ -976,7 +982,7 @@ $("#c_apply").onclick = async () => {
 // ---------------------------------------------------------------- 启动
 
 load();
-pollProbe();
+pollProbe(true);
 checkHealth();
 setInterval(checkHealth, 30000);
 </script>
