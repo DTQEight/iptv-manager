@@ -1,5 +1,5 @@
 #!/bin/sh
-# 一个容器里跑两个进程：udpxy（组播转 HTTP-TS） + 管理页（Flask）
+# 一个容器里跑两个进程：udpxy（组播转 HTTP-TS） + 管理页（Flask + waitress）
 set -e
 
 log() { echo "[iptv] $*"; }
@@ -10,12 +10,17 @@ if [ "${UDPXY_ENABLE:-1}" != "0" ]; then
   [ -n "${UDPXY_IFACE}" ] && set -- "$@" -m "$UDPXY_IFACE"
   [ -n "${UDPXY_BIND}" ] && set -- "$@" -a "$UDPXY_BIND"
   log "启动 udpxy: udpxy $*"
-  /usr/local/bin/udpxy "$@" &
-  UDPXY_PID=$!
-  # 崩了就重起，别让整个容器跟着挂
+  # udpxy 崩了就自动重起，别让整个容器跟着挂
   (
-    while kill -0 "$UDPXY_PID" 2>/dev/null; do sleep 5; done
-    log "udpxy 退出了"
+    while :; do
+      if /usr/local/bin/udpxy "$@"; then
+        rc=0
+      else
+        rc=$?
+      fi
+      log "udpxy 退出（code $rc），3 秒后重启"
+      sleep 3
+    done
   ) &
 else
   log "UDPXY_ENABLE=0，跳过 udpxy"

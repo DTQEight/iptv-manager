@@ -18,28 +18,46 @@ button:hover{background:#25303f}
 button.pri{background:#2f6fed;border-color:#2f6fed}
 button.pri:hover{background:#3b7bf5}
 button.danger:hover{background:#4a1f24;border-color:#8b2e37;color:#ffb4bb}
+#hbanner{display:none;padding:8px 20px;background:#3a1a1f;border-bottom:1px solid #7a2b36;color:#ffb4bb;font-size:13px}
+#hbanner.on{display:block}
 nav{padding:8px 20px;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #232a36;background:#12161d}
 nav button{border-radius:20px;padding:4px 12px;font-size:12px}
 nav button.on{background:#2f6fed;border-color:#2f6fed}
+#selbar{display:none;padding:8px 20px;gap:8px;flex-wrap:wrap;align-items:center;background:#1a2331;border-bottom:1px solid #273549;font-size:13px}
+#selbar.on{display:flex}
+#selbar b{color:#9fd0ff}
+#selbar button{padding:4px 10px;font-size:12px;border-radius:6px}
 main{padding:14px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
 .card{background:#161a22;border:1px solid #232a36;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.card.sel{border-color:#2f6fed;background:#18233a}
+.card .hd{display:flex;align-items:center;gap:7px}
+.card .hd input{flex:0 0 auto;width:auto;min-width:0;margin:0}
 .card .nm{font-weight:600;font-size:13px;word-break:break-all}
 .card .gp{font-size:11px;color:#7c8798}
 .card .u{font:11px/1.35 ui-monospace,Consolas,monospace;color:#9fd0ff;word-break:break-all;max-height:36px;overflow:hidden}
 .card .ops{display:flex;gap:6px;flex-wrap:wrap}
 .card .ops button{padding:4px 9px;font-size:12px;border-radius:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#39424f;flex:0 0 auto;display:inline-block}
+.dot.ok{background:#39d98a;box-shadow:0 0 0 2px rgba(57,217,138,.15)}
+.dot.bad{background:#e05263}
+.more{padding:14px;text-align:center;color:#7c8798;font-size:12px;grid-column:1/-1;cursor:pointer}
 .empty{padding:40px 20px;color:#7c8798;text-align:center;grid-column:1/-1}
 dialog{background:#161a22;color:#e6e8ee;border:1px solid #2b3444;border-radius:12px;padding:0;width:min(560px,92vw)}
 dialog::backdrop{background:rgba(0,0,0,.6)}
-dialog .dh{padding:12px 16px;border-bottom:1px solid #232a36;font-weight:600}
-dialog .db{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+dialog .dh{padding:12px 16px;border-bottom:1px solid #232a36;font-weight:600;display:flex;gap:10px;align-items:center}
+dialog .db{padding:14px 16px;display:flex;flex-direction:column;gap:10px;max-height:64vh;overflow:auto}
 dialog label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9aa6b6}
 dialog input{width:100%}
 dialog .df{padding:12px 16px;border-top:1px solid #232a36;display:flex;gap:8px;justify-content:flex-end}
 #player{position:fixed;inset:0;background:#000;display:none;z-index:50}
 #player video{width:100%;height:100%;background:#000}
-#player .close{position:absolute;top:14px;right:16px;z-index:2}
+#player .pbar{position:absolute;top:14px;right:16px;z-index:2;display:flex;gap:8px}
 #player .tip{position:absolute;bottom:16px;left:16px;right:16px;font-size:12px;color:#9aa6b6}
+#diag{display:none;position:absolute;left:16px;top:14px;width:min(420px,90vw);max-height:70vh;overflow:auto;background:rgba(18,22,29,.92);border:1px solid #2b3444;border-radius:10px;padding:10px 12px;font-size:12px;z-index:3}
+#diag.on{display:block}
+#diag .dh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+#diag button{padding:3px 8px;font-size:12px;border-radius:6px}
+#diag pre{margin:0;font:11px/1.45 ui-monospace,Consolas,monospace;color:#9fd0ff;white-space:pre-wrap;word-break:break-all}
 /* 抓取面板 */
 #cap{background:#12161d;border-bottom:1px solid #232a36;padding:10px 20px;display:none}
 #cap.on{display:block}
@@ -53,7 +71,11 @@ dialog .df{padding:12px 16px;border-top:1px solid #232a36;display:flex;gap:8px;j
 #cap td.mono{font:11px/1.3 ui-monospace,Consolas,monospace;color:#9fd0ff}
 #cap .tick{color:#39d98a}
 #cap .warn{color:#f0b429}
-.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1f2733;border:1px solid #2f3a4a;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:99}
+table.bk{width:100%;border-collapse:collapse;font-size:12px}
+table.bk td{padding:6px 8px;border-bottom:1px solid #1e2530}
+table.bk td:last-child{text-align:right}
+table.bk button{padding:3px 9px;font-size:12px;border-radius:6px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1f2733;border:1px solid #2f3a4a;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:80vw}
 .toast.on{opacity:1}
 </style>
 </head>
@@ -61,16 +83,22 @@ dialog .df{padding:12px 16px;border-top:1px solid #232a36;display:flex;gap:8px;j
 <header>
   <h1>IPTV 管理 <small id="stat">加载中…</small></h1>
   <div class="bar">
-    <input id="q" placeholder="搜索频道名 / 频道号 / 分组">
+    <input id="q" placeholder="搜索频道名 / 拼音首字母（如 ys 找央视） / 频道号 / 分组">
     <button id="add">＋ 新增频道</button>
     <button id="import">导入 M3U</button>
     <button id="export">导出 M3U</button>
     <button id="copySub">复制订阅地址</button>
+    <button id="probe">批量检测</button>
+    <button id="dedupe">一键去重</button>
     <button id="capToggle">自动抓取</button>
-    <a class="btn" href="/desk" target="_blank" style="font:inherit;font-size:13px;padding:7px 11px;border-radius:8px;border:1px solid #2b3444;background:#1c2230;color:#e6e8ee;text-decoration:none">desk.json</a>
+    <button id="backups">历史版本</button>
+    <button id="playCfgBtn">播放设置</button>
+    <a href="/desk" target="_blank" style="font:inherit;font-size:13px;padding:7px 11px;border-radius:8px;border:1px solid #2b3444;background:#1c2230;color:#e6e8ee;text-decoration:none">desk.json</a>
   </div>
 </header>
+<div id="hbanner"></div>
 <nav id="groups"></nav>
+<div id="selbar"></div>
 
 <section id="cap">
   <div class="row">
@@ -82,6 +110,12 @@ dialog .df{padding:12px 16px;border-top:1px solid #232a36;display:flex;gap:8px;j
     <label style="flex-direction:row;align-items:center;gap:6px;font-size:12px;color:#9aa6b6">
       <input type="checkbox" id="c_merge" checked style="width:auto"> 合并（不覆盖）
     </label>
+    <label style="flex-direction:row;align-items:center;gap:6px;font-size:12px;color:#9aa6b6">
+      <input type="checkbox" id="c_es" style="width:auto"> 只导入有音视频流
+    </label>
+    <label style="flex-direction:row;align-items:center;gap:6px;font-size:12px;color:#9aa6b6">
+      <input type="checkbox" id="c_unnamed" style="width:auto"> 包含未识别频道名
+    </label>
   </div>
   <div class="st" id="c_st">未开始 · 需要交换机把机顶盒口镜像到本机网卡</div>
   <div id="c_tbl"></div>
@@ -89,9 +123,17 @@ dialog .df{padding:12px 16px;border-top:1px solid #232a36;display:flex;gap:8px;j
 <main id="list"></main>
 
 <div id="player">
-  <button class="close" id="closePlayer">关闭</button>
   <video id="video" controls autoplay playsinline></video>
+  <div class="pbar">
+    <button id="d_toggle">自检</button>
+    <button id="closePlayer">关闭</button>
+  </div>
   <div class="tip" id="ptip"></div>
+  <div id="diag">
+    <div class="dh"><b>播放自检</b><span id="d_sum" style="color:#7c8798;flex:1"></span>
+      <button id="d_copy">复制诊断 JSON</button><button id="d_close">收起</button></div>
+    <pre id="d_body">{}</pre>
+  </div>
 </div>
 
 <dialog id="edit">
@@ -117,7 +159,7 @@ dialog .df{padding:12px 16px;border-top:1px solid #232a36;display:flex;gap:8px;j
     <div class="db">
       <label>选择文件<input type="file" id="file" accept=".m3u,.m3u8,text/plain"></label>
       <label>或直接粘贴内容<textarea id="paste" rows="8" style="font:12px/1.4 ui-monospace,Consolas,monospace;background:#0f1115;color:#e6e8ee;border:1px solid #2b3444;border-radius:8px;padding:8px"></textarea></label>
-      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="merge" style="width:auto"> 合并到现有清单（默认覆盖）</label>
+      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="merge" style="width:auto"> 合并到现有清单（按播放地址去重，默认覆盖）</label>
     </div>
     <div class="df">
       <button value="cancel">取消</button>
@@ -126,36 +168,134 @@ dialog .df{padding:12px 16px;border-top:1px solid #232a36;display:flex;gap:8px;j
   </form>
 </dialog>
 
+<dialog id="gdlg">
+  <form method="dialog">
+    <div class="dh">批量改分组</div>
+    <div class="db">
+      <label>分组名<input id="g_name" list="g_list" placeholder="例如 央视 / 卫视"></label>
+      <datalist id="g_list"></datalist>
+    </div>
+    <div class="df">
+      <button value="cancel">取消</button>
+      <button class="pri" value="ok">确定</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pset">
+  <form method="dialog">
+    <div class="dh">播放参数（保存在本机浏览器）</div>
+    <div class="db">
+      <label style="flex-direction:row;align-items:center;gap:8px">
+        <input type="checkbox" id="s_chasing" style="width:auto"> 追帧：持续压低延迟（liveBufferLatencyChasing）
+      </label>
+      <label>最大缓存延迟（秒，liveBufferLatencyMaxLatency）<input id="s_max" type="number" step="0.1" min="0.5" max="30"></label>
+      <label>追帧后保留（秒，liveBufferLatencyMinRemain）<input id="s_min" type="number" step="0.1" min="0.1" max="10"></label>
+      <label>初始缓冲（KB，stashInitialSize）<input id="s_stash" type="number" step="32" min="128" max="4096"></label>
+      <label>失败重试次数<input id="s_retry" type="number" step="1" min="0" max="10"></label>
+      <div style="font-size:12px;color:#7c8798">追帧为了低延迟会丢帧，画面偶尔抖动/跳帧时把它关掉、把最大延迟调大。</div>
+    </div>
+    <div class="df">
+      <button id="s_reset" type="button">恢复默认</button>
+      <button value="cancel">取消</button>
+      <button class="pri" value="ok">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="bks">
+  <div class="dh">历史版本 <span style="color:#7c8798;font-weight:400;font-size:12px" id="bk_keep"></span></div>
+  <div class="db"><div id="bk_list"></div></div>
+  <div class="df"><button id="bk_close">关闭</button></div>
+</dialog>
+
 <div class="toast" id="toast"></div>
 
 <script src="/mpegts.js"></script>
 <script>
-let ALL = [], GROUPS = [], group = "全部", editing = -1, player = null;
+let ALL = [], GROUPS = [], group = "全部", editing = -1, player = null, current = null;
+let sel = new Set();
+let PROBE = {};
+let renderLimit = 60, moreObs = null;
 
 const $ = s => document.querySelector(s);
 const esc = s => (s ?? "").toString().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 function toast(msg){
   const t = $("#toast"); t.textContent = msg; t.classList.add("on");
-  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 1800);
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2200);
 }
 
+// 统一的请求封装：非 2xx 直接抛错，页面各处 catch 后走 toast
+async function api(url, opts){
+  const r = await fetch(url, opts);
+  const ct = r.headers.get("content-type") || "";
+  const d = ct.includes("json") ? await r.json() : await r.text();
+  if (!r.ok) throw new Error((d && d.error) || ("HTTP " + r.status));
+  return d;
+}
+
+// ---------------------------------------------------------------- 拼音首字母
+// 只覆盖频道名里常见的汉字，够用来「ys → 央视、ws → 卫视、fh → 凤凰」
+const PY_GROUPS = {
+  a: "安澳",
+  b: "北滨宝博本兵部边播",
+  c: "财城成川春充出从彩翠",
+  d: "东电都岛大代地第典动党",
+  e: "鄂儿",
+  f: "凤福佛山飞分房法翡",
+  g: "港广高歌购国甘光公",
+  h: "湖河海华南黑呼合衡怀凰",
+  j: "经济京江吉交教军健嘉建金锦剧纪",
+  k: "开科卡通口昆",
+  l: "龙辽林乐旅理莲临洛录",
+  m: "明民蒙门眉贸迷",
+  n: "南内宁农",
+  p: "平片品普",
+  q: "青庆泉球旗齐",
+  s: "山陕深四苏视少生市书商水上帝",
+  t: "台天体育塔通同",
+  w: "卫湾无线文温威闻",
+  x: "西新香厦兴县襄巡鲜徐讯",
+  y: "云阳音粤运影游艺优越银育央",
+  z: "浙中珠淄庄自遵综治资"
+};
+const PY = {};
+Object.keys(PY_GROUPS).forEach(k => { for (const ch of PY_GROUPS[k]) PY[ch] = k; });
+
+function pyInitials(s){
+  let out = "";
+  for (const ch of s){
+    if (/[\u4e00-\u9fa5]/.test(ch)) out += (PY[ch] || "");
+    else out += ch;
+  }
+  return out.toLowerCase();
+}
+
+// ---------------------------------------------------------------- 列表
+
 async function load(){
-  const r = await fetch("/api/channels");
-  const d = await r.json();
-  ALL = d.channels || []; GROUPS = d.groups || [];
-  $("#stat").textContent = ALL.length + " 个频道 · " + GROUPS.length + " 个分组";
-  if (group !== "全部" && !GROUPS.some(g => g.name === group)) group = "全部";
-  renderNav(); render();
+  try {
+    const d = await api("/api/channels");
+    ALL = d.channels || []; GROUPS = d.groups || [];
+    // 拼音首字母索引把分组名也算进去：搜 ys 能命中分组「央视」
+    ALL.forEach(c => { c._py = pyInitials((c.name || "") + " " + (c.group || "")); });
+    $("#stat").textContent = ALL.length + " 个频道 · " + GROUPS.length + " 个分组";
+    if (group !== "全部" && !GROUPS.some(g => g.name === group)) group = "全部";
+    renderNav(); render();
+  } catch (e) { toast("加载失败：" + e.message); }
 }
 
 function renderNav(){
   const nav = $("#groups");
-  const items = [{name:"全部", count: ALL.length}].concat(GROUPS);
+  const items = [{name: "全部", count: ALL.length}].concat(GROUPS);
   nav.innerHTML = items.map(g =>
-    `<button data-g="${esc(g.name)}" class="${g.name===group?'on':''}">${esc(g.name)} · ${g.count}</button>`
+    `<button data-g="${esc(g.name)}" class="${g.name === group ? "on" : ""}">${esc(g.name)} · ${g.count}</button>`
   ).join("");
-  nav.querySelectorAll("button").forEach(b => b.onclick = () => { group = b.dataset.g; renderNav(); render(); });
+  nav.querySelectorAll("button").forEach(b => b.onclick = () => {
+    group = b.dataset.g; renderLimit = 60; renderNav(); render();
+  });
 }
 
 function visible(){
@@ -163,40 +303,114 @@ function visible(){
   return ALL.filter(c => {
     if (group !== "全部" && (c.group || "未分组") !== group) return false;
     if (!q) return true;
-    return [c.name, c.chno, c.group, c.url].some(v => (v || "").toLowerCase().includes(q));
+    return (c.name || "").toLowerCase().includes(q)
+      || (c._py || "").includes(q)
+      || [c.chno, c.group, c.url].some(v => (v || "").toLowerCase().includes(q));
   });
 }
 
+function cardHtml(c, i){
+  const p = PROBE[c.url];
+  const dot = p
+    ? `<span class="dot ${p.ok ? "ok" : "bad"}" title="${esc(p.ok ? "可用 · " + (p.ms || 0) + "ms" : ("不可用：" + (p.error || "")))}"></span>`
+    : `<span class="dot" title="未检测"></span>`;
+  return `<div class="card${sel.has(c.url) ? " sel" : ""}">
+    <div class="hd"><input type="checkbox" class="ck" data-url="${esc(c.url)}" ${sel.has(c.url) ? "checked" : ""}>${dot}
+      <span class="nm">${esc(c.name)}</span></div>
+    <div class="gp">${esc(c.group || "未分组")}${c.chno ? " · " + esc(c.chno) : ""}</div>
+    <div class="u">${esc(c.url)}</div>
+    <div class="ops">
+      <button data-act="play" data-i="${i}">播放</button>
+      <button data-act="edit" data-i="${i}">编辑</button>
+      <button data-act="copy" data-i="${i}">复制链接</button>
+      <button class="danger" data-act="del" data-i="${i}">删除</button>
+    </div>
+  </div>`;
+}
+
+// 分批渲染：DOM 里始终只有约一屏多的卡片，233+ 个频道也不卡
 function render(){
   const list = $("#list"), items = visible();
   if (!items.length){
-    list.innerHTML = `<div class="empty">${ALL.length ? "没有匹配的频道" : "还没有频道，点右上角「导入 M3U」或「＋ 新增频道」"}</div>`;
+    list.innerHTML = `<div class="empty">${ALL.length ? "没有匹配的频道" : "还没有频道，点上面「导入 M3U」或「＋ 新增频道」"}</div>`;
+    renderSel();
     return;
   }
-  list.innerHTML = items.map(c => {
-    const i = ALL.indexOf(c);
-    return `<div class="card">
-      <div class="nm">${esc(c.name)}</div>
-      <div class="gp">${esc(c.group || "未分组")}${c.chno ? " · " + esc(c.chno) : ""}</div>
-      <div class="u">${esc(c.url)}</div>
-      <div class="ops">
-        <button data-act="play" data-i="${i}">播放</button>
-        <button data-act="edit" data-i="${i}">编辑</button>
-        <button data-act="copy" data-i="${i}">复制链接</button>
-        <button class="danger" data-act="del" data-i="${i}">删除</button>
-      </div>
-    </div>`;
-  }).join("");
-  list.querySelectorAll("button[data-act]").forEach(b => b.onclick = () => act(b.dataset.act, +b.dataset.i));
+  const shown = items.slice(0, renderLimit);
+  list.innerHTML = shown.map(c => cardHtml(c, ALL.indexOf(c))).join("")
+    + (items.length > shown.length
+        ? `<div class="more" id="more">还有 ${items.length - shown.length} 个，滚动到底自动加载</div>`
+        : "");
+  if (moreObs){ moreObs.disconnect(); moreObs = null; }
+  const more = $("#more");
+  if (more){
+    more.onclick = () => { renderLimit += 60; render(); };
+    if (window.IntersectionObserver){
+      moreObs = new IntersectionObserver(en => {
+        if (en[0].isIntersecting){ renderLimit += 60; render(); }
+      }, {rootMargin: "300px"});
+      moreObs.observe(more);
+    }
+  }
+  renderSel();
+}
+
+function renderSel(){
+  const bar = $("#selbar");
+  if (!sel.size){ bar.className = ""; bar.innerHTML = ""; return; }
+  bar.className = "on";
+  bar.innerHTML = `<span>已选 <b>${sel.size}</b> 个</span>
+    <button id="s_all">选中当前筛选</button>
+    <button id="s_none">取消选择</button>
+    <button id="s_group">改分组</button>
+    <button id="s_exp">导出选中</button>
+    <button class="danger" id="s_del">删除选中</button>`;
+  $("#s_all").onclick = () => { visible().forEach(c => sel.add(c.url)); render(); };
+  $("#s_none").onclick = () => { sel.clear(); render(); };
+  $("#s_group").onclick = () => openGroupDlg();
+  $("#s_exp").onclick = () => {
+    const list = ALL.filter(c => sel.has(c.url));
+    download("selected.m3u", toM3U(list));
+    toast("已导出 " + list.length + " 个频道");
+  };
+  $("#s_del").onclick = async () => {
+    if (!confirm("删除选中的 " + sel.size + " 个频道？")) return;
+    ALL = ALL.filter(c => !sel.has(c.url));
+    sel.clear();
+    await save();
+  };
+}
+
+function toM3U(list){
+  const lines = ["#EXTM3U"];
+  for (const c of list){
+    const name = (c.name || "").trim(), url = (c.url || "").trim();
+    if (!name || !url) continue;
+    const tvg = (c.tvgName || name).replace(/"/g, "");
+    lines.push(`#EXTINF:-1 tvg-name="${tvg}" tvg-chno="${(c.chno || "").replace(/"/g, "")}" tvg-logo="${(c.logo || "").replace(/"/g, "")}" group-title="${(c.group || "未分组").replace(/"/g, "")}",${name}`);
+    lines.push(url);
+  }
+  return lines.join("\n") + "\n";
+}
+
+function download(name, text){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type: "audio/x-mpegurl"}));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 function act(a, i){
   const c = ALL[i];
+  if (!c) return;
   if (a === "play") return play(c);
   if (a === "copy") return copyText(c.url, "链接已复制");
   if (a === "del"){
     if (!confirm(`删除「${c.name}」？`)) return;
-    ALL.splice(i, 1); save();
+    ALL.splice(i, 1);
+    sel.delete(c.url);
+    save();
     return;
   }
   if (a === "edit"){
@@ -207,6 +421,19 @@ function act(a, i){
     $("#edit").showModal();
   }
 }
+
+$("#list").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]");
+  if (!b) return;
+  act(b.dataset.act, +b.dataset.i);
+});
+
+$("#list").addEventListener("change", e => {
+  const ck = e.target.closest("input.ck");
+  if (!ck) return;
+  if (ck.checked) sel.add(ck.dataset.url); else sel.delete(ck.dataset.url);
+  render();
+});
 
 async function copyText(text, ok){
   try {
@@ -220,13 +447,14 @@ async function copyText(text, ok){
 }
 
 async function save(){
-  const r = await fetch("/api/channels", {
-    method: "PUT", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({channels: ALL})
-  });
-  if (!r.ok){ toast("保存失败"); return; }
-  await load();
-  toast("已保存");
+  try {
+    await api("/api/channels", {
+      method: "PUT", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({channels: ALL})
+    });
+    await load();
+    toast("已保存");
+  } catch (e) { toast("保存失败：" + e.message); }
 }
 
 // 页面在 8080、udpxy 在 4022，跨端口取流会被浏览器 CORS 拦掉（udpxy 不发 CORS 头），
@@ -237,27 +465,219 @@ function sameOrigin(u){
   return m ? location.origin + m[1] : u;
 }
 
-function play(c){
+// ---------------------------------------------------------------- 播放参数
+
+const CFG_KEY = "iptv.playcfg";
+const CFG_DEFAULT = {chasing: true, max: 1.5, min: 0.5, stash: 384, retry: 2};
+let playCfg = loadCfg();
+
+function loadCfg(){
+  try { return Object.assign({}, CFG_DEFAULT, JSON.parse(localStorage.getItem(CFG_KEY) || "{}")); }
+  catch (e) { return Object.assign({}, CFG_DEFAULT); }
+}
+function saveCfg(){
+  try { localStorage.setItem(CFG_KEY, JSON.stringify(playCfg)); } catch (e) {}
+}
+function fillCfg(){
+  $("#s_chasing").checked = !!playCfg.chasing;
+  $("#s_max").value = playCfg.max;
+  $("#s_min").value = playCfg.min;
+  $("#s_stash").value = playCfg.stash;
+  $("#s_retry").value = playCfg.retry;
+}
+
+$("#playCfgBtn").onclick = () => { fillCfg(); $("#pset").showModal(); };
+$("#s_reset").onclick = () => { playCfg = Object.assign({}, CFG_DEFAULT); saveCfg(); fillCfg(); toast("已恢复默认"); };
+$("#pset").addEventListener("close", () => {
+  if ($("#pset").returnValue !== "ok") return;
+  playCfg = {
+    chasing: $("#s_chasing").checked,
+    max: clamp(parseFloat($("#s_max").value) || CFG_DEFAULT.max, 0.5, 30),
+    min: clamp(parseFloat($("#s_min").value) || CFG_DEFAULT.min, 0.1, 10),
+    stash: Math.round(clamp(parseFloat($("#s_stash").value) || CFG_DEFAULT.stash, 128, 4096)),
+    retry: Math.round(clamp(parseInt($("#s_retry").value) || 0, 0, 10))
+  };
+  saveCfg();
+  toast("播放参数已保存");
+});
+
+function play(c, attempt){
+  attempt = attempt || 0;
+  current = c;
   $("#player").style.display = "block";
   $("#ptip").textContent = c.name + " · " + c.url;
+  stopDiag();
   const v = $("#video");
-  if (player){ try { player.destroy(); } catch(e){} player = null; }
+  if (player){ try { player.destroy(); } catch (e) {} player = null; }
   const src = sameOrigin(c.url);
   const isTs = /\.ts(\?|$)|\/(rtp|udp)\//i.test(src);
   if (window.mpegts && isTs){
-    player = mpegts.createPlayer({type: "mpegts", isLive: true, url: src}, {enableWorker: true, liveBufferLatencyChasing: true});
+    const cfg = {
+      enableWorker: true,
+      isLive: true,
+      liveBufferLatencyChasing: !!playCfg.chasing,
+      liveBufferLatencyMaxLatency: +playCfg.max,
+      liveBufferLatencyMinRemain: +playCfg.min,
+      enableStashBuffer: true,
+      stashInitialSize: +playCfg.stash || 384
+    };
+    player = mpegts.createPlayer({type: "mpegts", isLive: true, url: src}, cfg);
     player.attachMediaElement(v);
-    player.on(mpegts.Events.ERROR, () => { $("#ptip").textContent = "播放失败：确认 udpxy 在跑（http://" + location.hostname + ":4022/status）"; });
-    player.load(); v.play().catch(() => {});
+    player.on(mpegts.Events.ERROR, (type, detail) => {
+      const left = (+playCfg.retry || 0) - attempt;
+      if (left > 0){
+        $("#ptip").textContent = `播放失败（${detail || type}），${left} 次重试中…`;
+        setTimeout(() => play(c, attempt + 1), 1200);
+        return;
+      }
+      $("#ptip").textContent = "播放失败：确认 udpxy 在跑（顶部横幅 / /api/health）";
+    });
+    player.load();
+    v.play().catch(() => {});
   } else {
-    v.src = src; v.play().catch(() => {});
+    v.src = src;
+    v.play().catch(() => {});
+  }
+  startDiag();
+}
+
+$("#closePlayer").onclick = () => {
+  stopDiag();
+  if (player){ try { player.destroy(); } catch (e) {} player = null; }
+  const v = $("#video"); v.pause(); v.removeAttribute("src"); v.load();
+  $("#diag").classList.remove("on");
+  $("#player").style.display = "none";
+};
+
+// ---------------------------------------------------------------- 播放自检
+
+const diag = {frames: 0, lastT: 0, timer: null, vfc: 0, ctx: null, analyser: null, buf: null,
+              srcNode: null, tried: false, last: null};
+
+function startDiag(){
+  stopDiag();
+  diag.frames = 0; diag.lastT = performance.now();
+  const v = $("#video");
+  const tick = () => { diag.frames++; diag.vfc = v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : 0; };
+  if (v.requestVideoFrameCallback) diag.vfc = v.requestVideoFrameCallback(tick);
+  diag.timer = setInterval(diagUpdate, 1000);
+  diagUpdate();
+}
+
+function stopDiag(){
+  if (diag.timer){ clearInterval(diag.timer); diag.timer = null; }
+  const v = $("#video");
+  if (diag.vfc && v.cancelVideoFrameCallback){ try { v.cancelVideoFrameCallback(diag.vfc); } catch (e) {} }
+  diag.vfc = 0;
+}
+
+// 音频 RMS：优先 captureStream（不改动原有出声路径），不行才退回 MediaElementSource。
+// MediaElementSource 只有在用户点了「自检」时才建，避免没开面板就把声音路由走。
+function tapAudio(){
+  if (diag.analyser) return true;
+  if (diag.tried) return false;
+  diag.tried = true;
+  const v = $("#video");
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return false;
+  try {
+    diag.ctx = diag.ctx || new AC();
+    if (v.captureStream){
+      const st = v.captureStream();
+      if (st && st.getAudioTracks && st.getAudioTracks().length){
+        diag.srcNode = diag.ctx.createMediaStreamSource(st);
+      }
+    }
+    if (!diag.srcNode){
+      diag.srcNode = diag.ctx.createMediaElementSource(v);
+      diag.srcNode.connect(diag.ctx.destination);
+    }
+    const a = diag.ctx.createAnalyser();
+    a.fftSize = 1024;
+    diag.srcNode.connect(a);
+    diag.analyser = a;
+    diag.buf = new Uint8Array(a.fftSize);
+    if (diag.ctx.state === "suspended") diag.ctx.resume().catch(() => {});
+    return true;
+  } catch (e) {
+    diag.analyser = null;
+    return false;
   }
 }
+
+function diagUpdate(){
+  const v = $("#video");
+  const now = performance.now();
+  const fps = diag.frames * 1000 / Math.max(1, now - diag.lastT);
+  diag.frames = 0; diag.lastT = now;
+
+  let ahead = 0;
+  try {
+    const b = v.buffered;
+    for (let i = 0; i < b.length; i++){
+      if (v.currentTime >= b.start(i) - 0.5 && v.currentTime <= b.end(i) + 0.5){
+        ahead = Math.max(0, b.end(i) - v.currentTime);
+        break;
+      }
+    }
+    if (!ahead && b.length) ahead = Math.max(0, b.end(b.length - 1) - v.currentTime);
+  } catch (e) {}
+
+  let dropped = "-", total = "-";
+  try {
+    const q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : null;
+    if (q){ dropped = q.droppedVideoFrames; total = q.totalVideoFrames; }
+  } catch (e) {}
+
+  let rms = null;
+  if (diag.analyser){
+    diag.analyser.getByteTimeDomainData(diag.buf);
+    let sum = 0;
+    for (let i = 0; i < diag.buf.length; i++){ const x = (diag.buf[i] - 128) / 128; sum += x * x; }
+    rms = Math.sqrt(sum / diag.buf.length);
+  }
+
+  diag.last = {
+    readyState: v.readyState,
+    networkState: v.networkState,
+    paused: v.paused,
+    currentTime: +v.currentTime.toFixed(2),
+    bufferedAhead: +ahead.toFixed(2),
+    fps: +fps.toFixed(1),
+    videoFrames: total,
+    droppedFrames: dropped,
+    audioRms: rms === null ? null : +rms.toFixed(4),
+    audioDb: rms === null ? null : +(20 * Math.log10(Math.max(rms, 1e-6))).toFixed(1),
+    resolution: v.videoWidth + "x" + v.videoHeight
+  };
+  if ($("#diag").classList.contains("on")) $("#d_body").textContent = JSON.stringify(diag.last, null, 2);
+  $("#d_sum").textContent = `${diag.last.fps}fps · 缓冲 ${diag.last.bufferedAhead}s · 丢帧 ${dropped} · 音频 ${diag.last.audioDb === null ? "-" : diag.last.audioDb + "dB"}`;
+}
+
+$("#d_toggle").onclick = () => {
+  const d = $("#diag");
+  d.classList.toggle("on");
+  if (d.classList.contains("on")){ tapAudio(); diagUpdate(); }
+};
+$("#d_close").onclick = () => $("#diag").classList.remove("on");
+$("#d_copy").onclick = () => {
+  const body = {
+    channel: current ? {name: current.name, url: current.url, src: sameOrigin(current.url)} : null,
+    page: {origin: location.origin, ua: navigator.userAgent},
+    settings: playCfg,
+    stats: diag.last || null,
+    audioTap: !!diag.analyser,
+    ts: new Date().toISOString()
+  };
+  copyText(JSON.stringify(body, null, 2), "诊断 JSON 已复制");
+};
+
+// ---------------------------------------------------------------- 新增/编辑/导入
 
 $("#add").onclick = () => {
   editing = -1;
   $("#editTitle").textContent = "新增频道";
-  ["f_name","f_group","f_chno","f_logo","f_url"].forEach(id => $("#" + id).value = "");
+  ["f_name", "f_group", "f_chno", "f_logo", "f_url"].forEach(id => $("#" + id).value = "");
   $("#edit").showModal();
 };
 
@@ -285,24 +705,144 @@ $("#doImport").onclick = async () => {
   const text = $("#paste").value.trim();
   if (!text){ toast("没有内容"); return; }
   const mode = $("#merge").checked ? "merge" : "replace";
-  const r = await fetch("/api/import?mode=" + mode, { method: "POST", body: text });
-  const d = await r.json();
-  if (!r.ok){ toast(d.error || "导入失败"); return; }
-  await load(); toast("导入完成：" + d.count + " 个频道");
+  try {
+    const d = await api("/api/import?mode=" + mode, {method: "POST", body: text});
+    await load();
+    toast(mode === "merge"
+      ? `导入完成：新增 ${d.added}，重复跳过 ${d.skipped}，共 ${d.count}`
+      : `导入完成：${d.count} 个频道`);
+  } catch (e) { toast(e.message); }
 };
 
 $("#export").onclick = () => { location.href = "/api/export.m3u"; };
-
 $("#copySub").onclick = () => copyText(location.origin + "/list.m3u", "订阅地址已复制：" + location.origin + "/list.m3u");
+$("#q").oninput = () => { renderLimit = 60; render(); };
 
-$("#closePlayer").onclick = () => {
-  if (player){ try { player.destroy(); } catch(e){} player = null; }
-  const v = $("#video"); v.pause(); v.removeAttribute("src"); v.load();
-  $("#player").style.display = "none";
+// ---------------------------------------------------------------- 批量：去重 / 检测
+
+$("#dedupe").onclick = async () => {
+  const seen = new Set(), kept = [];
+  for (const c of ALL){
+    const k = (c.url || "").trim().toLowerCase();
+    if (k && seen.has(k)) continue;
+    if (k) seen.add(k);
+    kept.push(c);
+  }
+  const removed = ALL.length - kept.length;
+  if (!removed){ toast("没有重复的播放地址"); return; }
+  if (!confirm(`发现 ${removed} 个重复地址，去重后剩 ${kept.length} 个。继续？`)) return;
+  ALL = kept;
+  sel.clear();
+  await save();
+  toast(`已去掉 ${removed} 个重复频道`);
 };
 
-$("#q").oninput = render;
+let probeTimer = null;
+$("#probe").onclick = async () => {
+  const urls = [...new Set(visible().map(c => c.url).filter(Boolean))];
+  if (!urls.length){ toast("没有可检测的频道"); return; }
+  if (!confirm(`串行检测 ${urls.length} 个频道，每个最多 3 秒，开始？`)) return;
+  try {
+    await api("/api/probe/start", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({urls, seconds: 3})
+    });
+  } catch (e) { toast(e.message); return; }
+  toast("开始检测 " + urls.length + " 个频道");
+  pollProbe();
+};
+
+async function pollProbe(){
+  clearTimeout(probeTimer);
+  try {
+    const d = await api("/api/probe");
+    PROBE = d.results || {};
+    if (ALL.length && Object.keys(PROBE).length) render();
+    if (d.running){
+      $("#stat").textContent = `检测中 ${d.done}/${d.total}`;
+      probeTimer = setTimeout(pollProbe, 1500);
+    } else if (d.done){
+      $("#stat").textContent = ALL.length + " 个频道 · " + GROUPS.length + " 个分组";
+      toast("检测完成");
+    }
+  } catch (e) {}
+}
+
+// ---------------------------------------------------------------- 批量改分组
+
+function openGroupDlg(){
+  $("#g_list").innerHTML = GROUPS.map(g => `<option value="${esc(g.name)}">`).join("");
+  $("#g_name").value = "";
+  $("#gdlg").showModal();
+}
+
+$("#gdlg").addEventListener("close", () => {
+  if ($("#gdlg").returnValue !== "ok") return;
+  const g = $("#g_name").value.trim();
+  if (!g){ toast("分组名不能为空"); return; }
+  ALL.forEach(c => { if (sel.has(c.url)) c.group = g; });
+  save();
+});
+
+// ---------------------------------------------------------------- 历史版本
+
+function fmtTime(ts){
+  try { return new Date(ts * 1000).toLocaleString(); } catch (e) { return "-"; }
+}
+
+$("#backups").onclick = async () => {
+  try {
+    const d = await api("/api/backups");
+    $("#bk_keep").textContent = "（只保留最近 " + d.keep + " 份）";
+    const items = d.backups || [];
+    $("#bk_list").innerHTML = items.length
+      ? `<table class="bk">${items.map(b => `<tr>
+          <td>${esc(b.name)}</td>
+          <td>${fmtTime(b.time)}</td>
+          <td>${(b.size / 1024).toFixed(1)} KB</td>
+          <td><button class="pri" data-name="${esc(b.name)}">恢复</button></td>
+        </tr>`).join("")}</table>`
+      : `<div style="color:#7c8798">还没有备份，保存/导入一次就会生成</div>`;
+    $("#bk_list").querySelectorAll("button[data-name]").forEach(b => {
+      b.onclick = () => restoreBackup(b.dataset.name);
+    });
+    $("#bks").showModal();
+  } catch (e) { toast(e.message); }
+};
+
+async function restoreBackup(name){
+  if (!confirm(`恢复到「${name}」？当前清单会先自动备份一次。`)) return;
+  try {
+    const d = await api("/api/restore?name=" + encodeURIComponent(name), {method: "POST"});
+    await load();
+    $("#bks").close();
+    toast(`已恢复 ${d.count} 个频道`);
+  } catch (e) { toast(e.message); }
+}
+
+$("#bk_close").onclick = () => $("#bks").close();
+
+// ---------------------------------------------------------------- 健康横幅
+
+async function checkHealth(){
+  try {
+    const d = await api("/api/health");
+    const bar = $("#hbanner");
+    const u = d.udpxy || {};
+    if (u.enabled && u.ok === false){
+      bar.className = "on";
+      bar.textContent = "udpxy 不可用：" + (u.error || "未知错误")
+        + " —— 组播转 HTTP 会失败，检查 UDPXY_IFACE / 4022 端口 / 容器日志";
+    } else {
+      bar.className = "";
+      bar.textContent = "";
+    }
+    if (d.iface) $("#stat").title = "抓取网卡（IPTV_IFACE）：" + d.iface;
+  } catch (e) {}
+}
+
 // ---------------------------------------------------------------- 自动抓取
+
 let capTimer = null;
 
 $("#capToggle").onclick = async () => {
@@ -310,17 +850,17 @@ $("#capToggle").onclick = async () => {
   box.classList.toggle("on");
   if (!box.classList.contains("on")) return;
   if (!$("#c_iface").options.length) {
-    const r = await fetch("/api/capture/ifaces");
-    const d = await r.json();
-    $("#c_iface").innerHTML = (d.ifaces || []).map(n => `<option>${esc(n)}</option>`).join("");
-    if (d.default) $("#c_iface").value = d.default;
+    try {
+      const d = await api("/api/capture/ifaces");
+      $("#c_iface").innerHTML = (d.ifaces || []).map(n => `<option>${esc(n)}</option>`).join("");
+      if (d.default) $("#c_iface").value = d.default;
+      if (d.envIface) $("#c_iface").title = "IPTV_IFACE=" + d.envIface;
+    } catch (e) { toast(e.message); }
   }
   if (!$("#c_udpxy").value) {
     try {
-      const cfg = await (await fetch("/api/config")).json();
-      $("#c_udpxy").value = cfg.udpxyEnabled
-        ? (cfg.udpxyBase || ("http://" + location.hostname + ":4022"))
-        : ("http://" + location.hostname + ":4022");
+      const cfg = await api("/api/config");
+      $("#c_udpxy").value = cfg.udpxyBase || ("http://" + location.hostname + ":4022");
     } catch (e) {
       $("#c_udpxy").value = "http://" + location.hostname + ":4022";
     }
@@ -330,73 +870,93 @@ $("#capToggle").onclick = async () => {
 
 async function capPoll(){
   clearTimeout(capTimer);
-  const r = await fetch("/api/capture/status");
-  const s = await r.json();
-  const running = !!s.running;
-  const bits = [
-    running ? "抓取中 · <b>" + Math.round(s.elapsed || 0) + "s</b>" : "已停止",
-    "包 <b>" + (s.packets || 0) + "</b>",
-    "IGMP <b>" + (s.igmpGroups || 0) + "</b>",
-    "识别 <b>" + (s.named || 0) + "/" + (s.channels || 0) + "</b>"
-  ];
-  if (s.error) bits.push(`<span class="warn">${esc(s.error)}</span>`);
-  $("#c_st").innerHTML = bits.join(" · ");
-  if (running || s.channels) await capRender();
-  capTimer = setTimeout(capPoll, running ? 2000 : 8000);
+  try {
+    const s = await api("/api/capture/status");
+    const running = !!s.running;
+    const bits = [
+      running ? "抓取中 · <b>" + Math.round(s.elapsed || 0) + "s</b>" : "已停止",
+      "包 <b>" + (s.packets || 0) + "</b>",
+      "IGMP <b>" + (s.igmpGroups || 0) + "</b>",
+      "识别 <b>" + (s.named || 0) + "/" + (s.channels || 0) + "</b>",
+      "有流 <b>" + (s.withEs || 0) + "</b>"
+    ];
+    if (s.error) bits.push(`<span class="warn">${esc(s.error)}</span>`);
+    $("#c_st").innerHTML = bits.join(" · ");
+    const ifaceSel = $("#c_iface");
+    if (s.iface && Array.from(ifaceSel.options).some(o => o.value === s.iface)) ifaceSel.value = s.iface;
+    if (running || s.channels) await capRender();
+    capTimer = setTimeout(capPoll, running ? 2000 : 8000);
+  } catch (e) {
+    capTimer = setTimeout(capPoll, 8000);
+  }
 }
 
 async function capRender(){
-  const r = await fetch("/api/capture/channels");
-  const d = await r.json();
-  const list = d.channels || [];
-  if (!list.length){
-    $("#c_tbl").innerHTML = `<div style="font-size:12px;color:#7c8798;margin-top:8px">还没有抓到流。先在机顶盒上换几个台，让 IGMP 加入 + 组播流出现在镜像口上。</div>`;
-    return;
-  }
-  $("#c_tbl").innerHTML = `<table>
-    <tr><th>频道名（SDT）</th><th>组播</th><th>分组</th><th>包</th><th>状态</th></tr>
-    ${list.map(c => `<tr>
-      <td>${c.name ? esc(c.name) : '<span class="warn">未识别</span>'}</td>
-      <td class="mono">${esc(c.group)}:${c.port}</td>
-      <td>${esc(c.provider || "-")}</td>
-      <td>${c.packets}</td>
-      <td>${c.hasSdt ? '<span class="tick">✓</span>' : '<span class="warn">等待中</span>'}</td>
-    </tr>`).join("")}
-  </table>`;
+  try {
+    const d = await api("/api/capture/channels");
+    const list = d.channels || [];
+    if (!list.length){
+      $("#c_tbl").innerHTML = `<div style="font-size:12px;color:#7c8798;margin-top:8px">还没有抓到流。先在机顶盒上换几个台，让 IGMP 加入 + 组播流出现在镜像口上。</div>`;
+      return;
+    }
+    $("#c_tbl").innerHTML = `<table>
+      <tr><th>频道名（SDT）</th><th>组播</th><th>分组</th><th>包</th><th>画</th><th>声</th><th>流类型</th></tr>
+      ${list.map(c => `<tr>
+        <td>${c.name ? esc(c.name) : '<span class="warn">未识别</span>'}</td>
+        <td class="mono">${esc(c.group)}:${c.port}</td>
+        <td>${esc(c.provider || "-")}</td>
+        <td>${c.packets}</td>
+        <td>${c.hasVideo ? '<span class="tick">✓</span>' : '<span class="warn">-</span>'}</td>
+        <td>${c.hasAudio ? '<span class="tick">✓</span>' : '<span class="warn">-</span>'}</td>
+        <td class="mono">${esc((c.streamTypes || []).join(" ") || "-")}</td>
+      </tr>`).join("")}
+    </table>`;
+  } catch (e) {}
 }
 
 $("#c_start").onclick = async () => {
-  const body = { iface: $("#c_iface").value, udpxy: $("#c_udpxy").value.trim() };
-  const r = await fetch("/api/capture/start", {
-    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
-  });
-  const d = await r.json();
-  if (!r.ok){ toast(d.error || "启动失败"); return; }
-  toast("开始抓取：" + (body.iface || "默认网卡"));
-  capPoll();
+  try {
+    const body = {iface: $("#c_iface").value, udpxy: $("#c_udpxy").value.trim()};
+    await api("/api/capture/start", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
+    });
+    toast("开始抓取：" + (body.iface || "默认网卡"));
+    capPoll();
+  } catch (e) { toast(e.message); }
 };
 
 $("#c_stop").onclick = async () => {
-  await fetch("/api/capture/stop", { method: "POST" });
-  toast("已停止");
-  capPoll();
+  try {
+    await api("/api/capture/stop", {method: "POST"});
+    toast("已停止");
+    capPoll();
+  } catch (e) { toast(e.message); }
 };
 
 $("#c_apply").onclick = async () => {
-  const body = {
-    mode: $("#c_merge").checked ? "merge" : "replace",
-    udpxy: $("#c_udpxy").value.trim()
-  };
-  const r = await fetch("/api/capture/apply", {
-    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
-  });
-  const d = await r.json();
-  if (!r.ok){ toast(d.error || "加入失败"); return; }
-  await load();
-  toast(d.mode === "merge" ? ("已合并 " + d.added + " 个频道") : ("已替换为 " + d.count + " 个频道"));
+  try {
+    const body = {
+      mode: $("#c_merge").checked ? "merge" : "replace",
+      udpxy: $("#c_udpxy").value.trim(),
+      requireEs: $("#c_es").checked,
+      includeUnnamed: $("#c_unnamed").checked
+    };
+    const d = await api("/api/capture/apply", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
+    });
+    await load();
+    toast(d.mode === "merge"
+      ? `已合并：新增 ${d.added}，重复跳过 ${d.skipped}`
+      : `已替换为 ${d.count} 个频道`);
+  } catch (e) { toast(e.message); }
 };
 
+// ---------------------------------------------------------------- 启动
+
 load();
+pollProbe();
+checkHealth();
+setInterval(checkHealth, 30000);
 </script>
 </body>
 </html>

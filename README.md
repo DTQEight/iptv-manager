@@ -52,19 +52,23 @@ Kodi / TVDesk / TiviMate / IPTV Pro 里填这个地址就行，页面上「复�
 
 ## 功能
 
-- **导入**：M3U 文件上传或粘贴，支持覆盖 / 合并
-- **管理**：新增、编辑（名称/分组/频道号/台标/地址）、删除
-- **浏览**：按 `group-title` 自动分组，顶部胶囊切换；名称/频道号/地址实时搜索
-- **预览**：内置 mpegts.js，HTTP-TS / udpxy 转发地址可直接在浏览器里播
-- **导出**：整包 M3U 下载；`/list.m3u` 作为订阅源给 TV 端
-- **自动备份**：每次保存前把旧清单备份到 `data/backup/list-<时间>.m3u`
+- **导入**：M3U 文件上传或粘贴，支持覆盖 / 合并（合并按播放地址去重，返回「新增 N / 重复跳过 M」）
+- **管理**：新增、编辑（名称/分组/频道号/台标/地址）、删除；多选后批量删除 / 改分组 / 导出，一键去重
+- **浏览**：按 `group-title` 自动分组，顶部胶囊切换；名称、**拼音首字母**（`ys` → 央视、`ws` → 卫视）、频道号、地址实时搜索；列表分批渲染，几百个频道也不卡
+- **预览**：内置 mpegts.js，HTTP-TS / udpxy 转发地址可直接在浏览器里播；播不动时开「自检」看 readyState / 缓冲 / fps / 丢帧 / 音频 RMS，可一键复制诊断 JSON
+- **播放参数可调**：追帧开关、最大缓存延迟、追帧后保留、初始缓冲、失败重试次数，都存在本机浏览器里
+- **有效性检测**：后台串行拉流（每个约 3 秒），卡片上绿点=可用、红点=不可用，结果缓存在 `data/probe.json`
+- **导出**：整包或选中项下载 M3U；`/list.m3u` 作为订阅源给 TV 端
+- **自动备份**：每次保存前把旧清单备份到 `data/backup/list-<时间>.m3u`，只保留最近 10 份；页面「历史版本」可一键恢复（恢复前会再备份当前版本）
 
 ## 数据
 
 ```
 data/
-├── list.m3u          # 当前频道清单（M3U 标准格式）
-└── backup/           # 每次保存前的备份
+├── list.m3u              # 当前频道清单（M3U 标准格式）
+├── backup/               # 每次保存前的备份，保留最近 10 份
+├── capture-<时间>.json   # 抓取会话快照（每 5 秒落盘，重启后还能「加入清单」）
+└── probe.json            # 频道有效性检测结果缓存
 ```
 
 - `data/` 已在 `.gitignore` 里，不会被提交
@@ -75,10 +79,21 @@ data/
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/health` | 健康检查 |
+| GET | `/api/health` | 健康检查：清单状态、生效抓取网卡、udpxy `/status` 结果 |
+| GET | `/api/config` | 前端预填参数（udpxy 地址/端口、备份保留份数等） |
 | GET | `/api/channels` | 返回 `{channels, count, groups, updated}` |
-| PUT | `/api/channels` | 整包保存，body `{"channels":[...]}` |
-| POST | `/api/import?mode=replace\|merge` | body 为 M3U 原文 |
+| PUT | `/api/channels` | 整包保存，body `{"channels":[...]}`（原子写 + 自动备份） |
+| POST | `/api/import?mode=replace\|merge` | body 为 M3U 原文；合并按播放地址去重，返回 `added/skipped` |
+| GET | `/api/backups` | 历史版本列表（名称、大小、时间） |
+| POST | `/api/restore?name=<备份文件名>` | 恢复到指定备份（先备份当前版本） |
+| GET | `/api/probe` | 有效性检测结果缓存 + 当前进度 |
+| POST | `/api/probe/start` | body `{"urls":[...],"seconds":3}`，后台串行检测 |
+| GET | `/api/capture/ifaces` | 可抓包网卡列表；默认值优先取 `IPTV_IFACE` |
+| POST | `/api/capture/start` | 开始抓取（网卡留空时回落到 `IPTV_IFACE`） |
+| POST | `/api/capture/stop` | 停止并落盘 |
+| GET | `/api/capture/status` | 抓取进度（包数、IGMP 组、识别数、有音视频流的数量） |
+| GET | `/api/capture/channels` | 抓到的频道（含 `hasVideo/hasAudio/streamTypes`） |
+| POST | `/api/capture/apply` | 并入清单；`requireEs` 只导入有音视频流的，`includeUnnamed` 带上未识别频道名 |
 | GET | `/list.m3u` | 原始订阅地址（给播放器） |
 | GET | `/api/export.m3u` | 下载 M3U |
 
@@ -100,6 +115,20 @@ data/
 
 编解码方面：桌面 Edge / Chromium 能解运营商普遍的 **MP2** 音频（`mpegts.js` 按 `mp3` 封装进 MSE），4K 频道是 **HEVC**，Chromium 桌面版不支持、Edge 走系统解码可以播。
 
+### 播放参数与自检
+
+「播放设置」里可调：追帧开关（`liveBufferLatencyChasing`）、最大缓存延迟（`liveBufferLatencyMaxLatency`，秒）、追帧后保留（`liveBufferLatencyMinRemain`，秒）、初始缓冲（`stashInitialSize`，KB）、失败重连次数。参数存在浏览器 `localStorage`，换设备需要重设。
+
+播放器点「自检」能看到 readyState、缓冲时长、fps、丢帧数、音频 RMS/分贝，点「复制诊断 JSON」把当前频道、参数、统计一起复制出来，方便排查。音频统计优先用 `captureStream()` 取音频轨，不改动原有出声路径；只有必须回退 `MediaElementSource` 时才会接管音频输出。
+
+### 频道有效性检测
+
+「批量检测」按当前筛选串行拉流，每个最多 3 秒，只判断「有没有收到 TS 数据」，不判断能不能解码。结果缓存在 `data/probe.json`，卡片上绿点=可用、红点=不可用，刷新页面仍保留。不会自动全量检测——几百个频道跑一轮要好几分钟。
+
+### 历史版本
+
+每次保存 / 导入 / 恢复前都会把旧清单原子写入 `data/backup/`，只保留最近 10 份（`IPTV_BACKUP_KEEP` 可调）。「历史版本」里能看到时间与大小并一键恢复，恢复动作本身也会先备份当前清单，不会丢数据。
+
 ## 环境变量
 
 | 变量 | 默认 | 说明 |
@@ -107,6 +136,12 @@ data/
 | `IPTV_DATA` | `/data` | 数据目录 |
 | `PORT` | `8080` | 监听端口 |
 | `TZ` | `Asia/Shanghai` | 时区 |
+| `IPTV_BACKUP_KEEP` | `10` | 备份保留份数 |
+| `IPTV_IFACE` | 空 | 抓取默认网卡（在网卡列表里才生效，页面会回显） |
+| `IPTV_SERVER` | `waitress` | 生产用 waitress；设为 `flask` 退回 Werkzeug |
+| `THREADS` | `16` | waitress 线程数（每个长连接 /rtp 占一个） |
+
+udpxy 相关（`UDPXY_ENABLE` / `UDPXY_PORT` / `UDPXY_IFACE` / `UDPXY_CLIENTS` / `UDPXY_BUFSIZE` / `UDPXY_BUFFERS`）见 [内置 udpxy](#内置-udpxy)。udpxy 崩了 entrypoint 会自动重启，`/api/health` 会回显它的 `/status` 结果，页面顶部在不可用时显示红色横幅。
 
 ## License
 

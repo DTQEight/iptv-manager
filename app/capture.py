@@ -45,19 +45,48 @@ def _decode(raw: bytes) -> str:
     return ""
 
 
-class TsProbe:
-    """按 188 字节对齐解析 TS，只关心 PAT/SDT。"""
+# PMT 里的 stream_type：判断这个台到底有没有画面 / 声音
+VIDEO_TYPES = {0x01, 0x02, 0x10, 0x1B, 0x24, 0x42, 0xEA}
+AUDIO_TYPES = {0x03, 0x04, 0x0F, 0x11, 0x1C, 0x81, 0x83, 0x84, 0x87}
 
-    def __init__(self) -> None:
+
+class TsProbe:
+    """按 188 字节对齐解析 TS：PAT 找 PMT，PMT 看音视频流，SDT 读频道名。"""
+
+    def __init__(self, max_bytes: int = 300_000) -> None:
         self.buf = bytearray()
         self.bytes_seen = 0
+        # 镜像口上同一个组的包会一直来，解析够了就停，避免无限吃内存
+        self.max_bytes = max_bytes
         self.sdt_done = False
+        self.pat_done = False
+        self.es_done = False
         self.service_id = None
         self.name = ""
         self.provider = ""
+        self.pmt_pids: set[int] = set()
+        self.es_types: set[int] = set()
+
+    @property
+    def done(self) -> bool:
+        if self.bytes_seen >= self.max_bytes:
+            return True
+        return self.sdt_done and self.es_done
+
+    @property
+    def has_video(self) -> bool:
+        return bool(self.es_types & VIDEO_TYPES)
+
+    @property
+    def has_audio(self) -> bool:
+        return bool(self.es_types & AUDIO_TYPES)
+
+    @property
+    def has_es(self) -> bool:
+        return bool(self.es_types)
 
     def feed(self, payload: bytes) -> None:
-        if self.sdt_done:
+        if self.done:
             return
         self.bytes_seen += len(payload)
         self.buf.extend(payload)
@@ -73,8 +102,8 @@ class TsProbe:
             pkt = bytes(self.buf[:TS_PACKET])
             del self.buf[:TS_PACKET]
             self._packet(pkt)
-            if self.sdt_done:
-                self.buf.clear()
+            if self.done:
+                self.buf = bytearray()      # 直接释放，几百个台也不占内存
                 return
 
     def _packet(self, pkt: bytes) -> None:
@@ -93,8 +122,43 @@ class TsProbe:
         if start >= TS_PACKET:
             return
         section = pkt[start:]
-        if pid == PID_SDT:
+        if pid == PID_PAT:
+            self._pat(section)
+        elif pid == PID_SDT:
             self._sdt(section)
+        elif pid in self.pmt_pids:
+            self._pmt(section)
+
+    def _pat(self, sec: bytes) -> None:
+        """PAT：program_number(2) + PMT PID(2) 的循环，记下 PMT PID。"""
+        if self.pat_done or len(sec) < 12 or sec[0] != 0x00:
+            return
+        sec_len = ((sec[1] & 0x0F) << 8) | sec[2]
+        end = min(len(sec), 3 + sec_len - 4)
+        p = 8
+        while p + 4 <= end:
+            prog = (sec[p] << 8) | sec[p + 1]
+            pid = ((sec[p + 2] & 0x1F) << 8) | sec[p + 3]
+            if prog != 0:
+                self.pmt_pids.add(pid)
+            p += 4
+        self.pat_done = bool(self.pmt_pids)
+
+    def _pmt(self, sec: bytes) -> None:
+        """PMT：每个 ES 的 stream_type，用来判断有没有画面/声音。"""
+        if self.es_done or len(sec) < 16 or sec[0] != 0x02:
+            return
+        sec_len = ((sec[1] & 0x0F) << 8) | sec[2]
+        end = min(len(sec), 3 + sec_len - 4)
+        info_len = ((sec[10] & 0x0F) << 8) | sec[11]
+        p = 12 + info_len
+        while p + 5 <= end:
+            stype = sec[p]
+            es_len = ((sec[p + 3] & 0x0F) << 8) | sec[p + 4]
+            self.es_types.add(stype)
+            p += 5 + es_len
+        if self.es_types:
+            self.es_done = True
 
     def _sdt(self, sec: bytes) -> None:
         if len(sec) < 12:
@@ -162,7 +226,33 @@ class _Chan:
             "bytes": self.bytes,
             "seen": round(self.last_seen - self.first_seen, 1),
             "hasSdt": bool(self.name),
+            "hasVideo": self.probe.has_video,
+            "hasAudio": self.probe.has_audio,
+            "hasEs": self.probe.has_es,
+            "streamTypes": ["0x%02X" % t for t in sorted(self.probe.es_types)],
         }
+
+    @classmethod
+    def restore(cls, d: dict) -> "_Chan":
+        """从落盘的会话文件还原一个频道。"""
+        ch = cls(d.get("group") or "", int(d.get("port") or 0))
+        ch.packets = int(d.get("packets") or 0)
+        ch.bytes = int(d.get("bytes") or 0)
+        now = time.time()
+        ch.first_seen = now - float(d.get("seen") or 0)
+        ch.last_seen = now
+        p = ch.probe
+        p.name = d.get("name") or ""
+        p.provider = d.get("provider") or ""
+        p.service_id = d.get("serviceId")
+        p.sdt_done = bool(p.name)
+        for t in d.get("streamTypes") or []:
+            try:
+                p.es_types.add(int(str(t), 16))
+            except Exception:
+                continue
+        p.es_done = bool(p.es_types)
+        return ch
 
 
 class CaptureTask:
@@ -236,12 +326,11 @@ class CaptureTask:
                 ch = self.chans.get(key)
                 if ch is None:
                     ch = _Chan(ip.dst, port)
-                    ch.probe.feed(payload)
                     self.chans[key] = ch
                 ch.packets += 1
                 ch.bytes += len(payload)
                 ch.last_seen = time.time()
-                if not ch.probe.sdt_done and payload:
+                if payload and not ch.probe.done:
                     ch.probe.feed(payload)
 
     # ---------------------------------------------------------------- 输出
@@ -256,6 +345,7 @@ class CaptureTask:
         with self._lock:
             chans = len(self.chans)
             named = sum(1 for c in self.chans.values() if c.name)
+            with_es = sum(1 for c in self.chans.values() if c.probe.has_es)
             igmp = len(self.igmp_groups)
         return {
             "running": self.running,
@@ -266,23 +356,62 @@ class CaptureTask:
             "igmpGroups": igmp,
             "channels": chans,
             "named": named,
+            "withEs": with_es,
             "error": self.error,
         }
 
-    def as_m3u_channels(self) -> list[dict]:
-        """转成 /api/channels 能直接吃的结构。"""
+    def as_m3u_channels(self, include_unnamed: bool = False,
+                        require_es: bool = False) -> list[dict]:
+        """转成 /api/channels 能直接吃的结构。
+
+        include_unnamed：SDT 没解出名字的频道也用「组播 ip:port」占位导入
+        require_es：只导入 PMT 里确实有音视频流的频道
+        """
         out = []
         for c in self.channels():
-            if not c["hasSdt"]:
+            if require_es and not c["hasEs"]:
                 continue
+            if not c["hasSdt"] and not include_unnamed:
+                continue
+            name = c["name"] or ("组播 %s:%d" % (c["group"], c["port"]))
             url = "%s/rtp/%s:%d" % (self.udpxy, c["group"], c["port"]) if self.udpxy \
                 else "rtp://%s:%d" % (c["group"], c["port"])
             out.append({
-                "name": c["name"],
-                "tvgName": c["name"],
+                "name": name,
+                "tvgName": name,
                 "group": c["provider"] or "抓取",
                 "chno": "",
                 "logo": "",
                 "url": url,
             })
         return out
+
+    # ---------------------------------------------------------------- 会话落盘/恢复
+
+    def dump(self) -> dict:
+        with self._lock:
+            chans = [c.as_dict() for c in self.chans.values()]
+            igmp = list(self.igmp_groups)
+            packets = self.packets
+        return {
+            "iface": self.iface,
+            "udpxy": self.udpxy,
+            "bpf": self.bpf,
+            "started": self.started,
+            "packets": packets,
+            "igmpGroups": igmp,
+            "channels": chans,
+        }
+
+    @classmethod
+    def from_dump(cls, data: dict) -> "CaptureTask":
+        """用落盘快照还原一个已停止的会话（重启后还能「加入清单」）。"""
+        task = cls(iface=data.get("iface") or "", udpxy=data.get("udpxy") or "",
+                   bpf=data.get("bpf") or "")
+        task.started = float(data.get("started") or time.time())
+        task.packets = int(data.get("packets") or 0)
+        task.igmp_groups = {g: task.started for g in (data.get("igmpGroups") or [])}
+        for d in data.get("channels") or []:
+            ch = _Chan.restore(d)
+            task.chans[(ch.group, ch.port)] = ch
+        return task
