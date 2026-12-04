@@ -181,15 +181,16 @@ def _udpxy_status(timeout: float = 1.5) -> dict:
         conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
         conn.request("GET", "/status")
         resp = conn.getresponse()
-        body = resp.read(512)
+        resp.read(4096)
         conn.close()
-        ok = resp.status == 200 and b"udpxy" in body.lower()
+        # 能拿到 200 就说明 udpxy 活着；不同版本 /status 正文格式不一样，不按内容判断
+        ok = resp.status == 200
         return {
             "enabled": True,
             "ok": ok,
             "status": resp.status,
             "ms": int((time.time() - t0) * 1000),
-            "error": "" if ok else "udpxy /status 响应异常",
+            "error": "" if ok else "udpxy /status 返回 %d" % resp.status,
         }
     except Exception as exc:
         return {
