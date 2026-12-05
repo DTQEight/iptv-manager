@@ -658,9 +658,23 @@ def api_capture_apply():
         return jsonify(error="没有可导入的频道：先确认镜像口上有流量；"
                              "如果流里不带 SDT 频道名，勾选「包含未识别频道名」用组播地址占位导入"), 400
     if mode == "replace":
-        write_channels(found)
-        return jsonify(ok=True, mode="replace", count=len(found), added=len(found), skipped=0,
-                       filtered=filtered)
+        # 覆盖时只要地址对得上，就沿用原条目的台名/分组/logo，
+        # 避免「换个来源重新抓一遍」把人工整理的名字和分类冲掉。
+        prev = {_dedupe_key(c): c for c in read_channels()}
+        kept = []
+        kept_meta = 0
+        for c in found:
+            old = prev.get(_dedupe_key(c))
+            if old:
+                c = dict(c)
+                for k in ("name", "tvgName", "chno", "logo", "group"):
+                    if old.get(k):
+                        c[k] = old[k]
+                kept_meta += 1
+            kept.append(c)
+        write_channels(kept)
+        return jsonify(ok=True, mode="replace", count=len(kept), added=len(kept), skipped=0,
+                       filtered=filtered, keptMeta=kept_meta)
     existing = read_channels()
     seen_url = {_dedupe_key(c) for c in existing}
     added = skipped = 0

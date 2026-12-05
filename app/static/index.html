@@ -111,7 +111,7 @@ table.bk button{padding:3px 9px;font-size:12px;border-radius:6px}
     <button id="c_stop">停止</button>
     <button id="c_apply">加入清单</button>
     <label style="flex-direction:row;align-items:center;gap:6px;font-size:12px;color:#9aa6b6">
-      <input type="checkbox" id="c_merge" checked style="width:auto"> 合并（不覆盖）
+      <input type="checkbox" id="c_merge" checked style="width:auto"> 合并（保留现有名称/分组）
     </label>
     <label style="flex-direction:row;align-items:center;gap:6px;font-size:12px;color:#9aa6b6">
       <input type="checkbox" id="c_es" style="width:auto"> 只导入有音视频流
@@ -971,8 +971,13 @@ $("#c_stop").onclick = async () => {
 
 $("#c_apply").onclick = async () => {
   try {
+    const mode = $("#c_merge").checked ? "merge" : "replace";
+    if (mode === "replace" && ALL.length && !confirm(
+      `即将用抓取结果【覆盖】现有 ${ALL.length} 个频道。\n\n`
+      + `地址能对上的会保留原名和分组，但清单里抓不到的频道会被删掉。\n\n`
+      + `确定覆盖吗？（想只追加请点「取消」，勾回「合并」再试）`)) return;
     const body = {
-      mode: $("#c_merge").checked ? "merge" : "replace",
+      mode: mode,
       udpxy: $("#c_udpxy").value.trim(),
       requireEs: $("#c_es").checked,
       includeUnnamed: $("#c_unnamed").checked
@@ -987,7 +992,9 @@ $("#c_apply").onclick = async () => {
         ? `已合并：新增 ${d.added}，已在清单 ${d.skipped}${extra}`
         : (d.skipped ? `没有新频道：${d.skipped} 个已在清单里${extra}` : `没有可导入的频道${extra}`));
     } else {
-      toast(`已替换为 ${d.count} 个频道` + (d.filtered ? `，过滤 ${d.filtered} 个组` : ""));
+      toast(`已替换为 ${d.count} 个频道`
+        + (d.keptMeta ? `，${d.keptMeta} 个沿用原名` : "")
+        + (d.filtered ? `，过滤 ${d.filtered} 个组` : ""));
     }
   } catch (e) { toast(e.message); }
 };
